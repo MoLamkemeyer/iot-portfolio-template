@@ -24,6 +24,8 @@ Our team final project repository is [here](https://github.com/emilmemetov02-max
 
 My personal profile and expectations, you can find [here](Module01/README.md#task-personal-profile).
 
+Das Abschlussvideo finden Sie hier: (https://1drv.ms/f/c/8aa981b1aa0f2501/IgBjsFkzxvvoRqndEsARe7QPAXOwIx5Xjj1kItanP_Z7gDQ) 
+
 ## Table of Contents
 
 - [Module 1: IoT Introduction](Module01/README.md), 
