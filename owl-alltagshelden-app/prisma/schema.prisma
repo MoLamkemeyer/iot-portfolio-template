@@ -1,6 +1,8 @@
 // OWL Alltagshelden – Datenmodell
-// Prisma Schema. Läuft standardmäßig auf SQLite (lokal/Demo), kann per
-// DATABASE_URL auf Postgres o.ä. umgestellt werden (siehe README).
+// Prisma Schema. Läuft auf Postgres (z. B. Neon/Vercel Postgres) – nötig für
+// den Betrieb auf Vercel & Co., da dort kein persistentes Dateisystem für
+// SQLite zur Verfügung steht. Für rein lokale Demos ohne Cloud-DB kann der
+// Provider auf "sqlite" zurückgestellt werden (siehe README).
 
 generator client {
   provider = "prisma-client"
@@ -8,7 +10,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 // Rollen im System:

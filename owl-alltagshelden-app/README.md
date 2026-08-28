@@ -33,23 +33,56 @@ Behandlungs- oder Grundpflege.
 ## Tech-Stack
 
 - **Next.js 16** (App Router, TypeScript, Server Actions) + **Tailwind CSS 4**
-- **Prisma 7** als ORM, standardmäßig auf **SQLite** (Datei `dev.db`) – für den
-  Produktivbetrieb einfach auf Postgres/MySQL umstellbar (siehe unten)
+- **Prisma 7** als ORM auf **Postgres** (läuft z. B. mit Neon oder Vercel
+  Postgres als kostenloser Cloud-Datenbank, siehe Deploy-Anleitung unten)
 - **Auth.js / NextAuth v5** mit E-Mail+Passwort-Login (Credentials-Provider),
   Rollen `MITARBEITER` und `GRUENDER`
-- Läuft als eigenständige Web-App/PWA-fähige Seite – keine Cloud-Bindung,
+- Läuft als eigenständige Web-App/PWA-fähige Seite – kein Vendor-Lock-in,
   selbst hostbar (wichtig für DSGVO-Konformität bei Gesundheits-/Pflegedaten)
 
-## Schnellstart (lokal)
+## Live-Vorschau auf Vercel deployen (ohne Terminal)
+
+Der schnellste Weg zu einer echten, klickbaren URL – ca. 5 Minuten, alles per
+Maus im Browser:
+
+1. **Datenbank anlegen:** Auf [neon.com](https://neon.com) kostenlos mit
+   GitHub-Account anmelden → "Create a project" → einen Namen vergeben (z. B.
+   `owl-alltagshelden`) → Region `Europe` wählen (DSGVO) → erstellen. Auf der
+   Projektseite den **Connection String** kopieren (Format
+   `postgresql://…`).
+2. **Auf Vercel importieren:** Auf [vercel.com](https://vercel.com) kostenlos
+   mit demselben GitHub-Account anmelden → "Add New…" → "Project" → das
+   Repository `MoLamkemeyer/iot-portfolio-template` auswählen und importieren.
+3. **Root Directory setzen:** Im Import-Dialog bei "Root Directory" auf
+   "Edit" klicken und `owl-alltagshelden-app` auswählen (nicht das
+   Repository-Wurzelverzeichnis).
+4. **Umgebungsvariablen eintragen** (Abschnitt "Environment Variables"):
+   - `DATABASE_URL` → der Connection String aus Schritt 1
+   - `AUTH_SECRET` → ein beliebiger, langer Zufallswert (z. B. mit
+     `openssl rand -base64 32` erzeugt, oder ein beliebiger Passwort-Generator)
+   - `AUTH_TRUST_HOST` → `true`
+5. Auf **"Deploy"** klicken und ein paar Minuten warten. Vercel führt beim
+   ersten Deploy automatisch `prisma migrate deploy` (Datenbankschema
+   anlegen) und das Seed-Skript (Demo-Daten) aus – siehe
+   `"vercel-build"`-Skript in `package.json`.
+6. Nach Abschluss zeigt Vercel eine URL wie `owl-alltagshelden-app.vercel.app`
+   – die kannst du direkt öffnen und mit den Demo-Logins unten einloggen.
+
+Jeder weitere Push auf den Branch deployt automatisch neu.
+
+## Schnellstart (lokal, für Entwickler:innen)
 
 ```bash
 cd owl-alltagshelden-app
-npm install                 # installiert Abhängigkeiten, generiert Prisma-Client
-cp .env.example .env         # AUTH_SECRET per `openssl rand -base64 32` setzen
-npm run db:migrate           # legt die lokale SQLite-DB inkl. Schema an
+npm install                  # installiert Abhängigkeiten, generiert Prisma-Client
+cp .env.example .env         # DATABASE_URL (Postgres) + AUTH_SECRET setzen
+npm run db:migrate           # legt das Schema in der Postgres-DB an
 npm run db:seed              # Demo-Daten: Aktivitätenkatalog, Test-Login, Test-Kundin
 npm run dev
 ```
+
+Für `DATABASE_URL` reicht lokal auch eine kostenlose Neon-Datenbank (siehe
+Schritt 1 oben) oder eine eigene lokale Postgres-Instanz.
 
 Danach unter `http://localhost:3000` einloggen. Die Zugangsdaten aus dem Seed:
 
@@ -81,16 +114,6 @@ Siehe `prisma/schema.prisma` für Details.
   (kategorisiert: Haushalt, Begleitung, Soziales, Sonstiges)
 - `Besuchsbericht` – 1:1 zu einem Termin: erledigte Aktivitäten, Freitext-
   Bericht, Auffälligkeiten inkl. Dringlichkeit, digitale Unterschrift
-
-## Von SQLite auf Postgres umstellen (Produktivbetrieb)
-
-1. In `prisma/schema.prisma` den `datasource`-Provider auf `postgresql`
-   ändern.
-2. In `src/lib/prisma.ts` und `prisma/seed.ts` den SQLite-Adapter
-   (`@prisma/adapter-better-sqlite3`) durch den Postgres-Adapter
-   (`@prisma/adapter-pg`, `npm install pg @prisma/adapter-pg`) ersetzen.
-3. `DATABASE_URL` in der `.env` auf die Postgres-Connection-String setzen.
-4. `npm run db:migrate` erneut ausführen.
 
 ## Weiterführende Punkte für den echten Rollout
 

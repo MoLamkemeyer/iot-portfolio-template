@@ -1,9 +1,11 @@
 import { PrismaClient, AktivitaetKategorie, Role } from "../src/generated/prisma/client";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
 
-const databaseUrl = process.env.DATABASE_URL ?? "file:./dev.db";
-const adapter = new PrismaBetterSqlite3({ url: databaseUrl.replace(/^file:/, "") });
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL fehlt (Postgres-Connection-String).");
+}
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
 // Katalog der "Alltagshelden"-Tätigkeiten. Bewusst beschränkt auf

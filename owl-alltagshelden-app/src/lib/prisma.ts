@@ -1,5 +1,5 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
 
 // Verhindert, dass im Next.js-Dev-Modus (Hot Reload) bei jeder Änderung eine
 // neue PrismaClient-Instanz (und damit neue DB-Verbindungen) erzeugt wird.
@@ -8,10 +8,14 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient() {
-  const databaseUrl = process.env.DATABASE_URL ?? "file:./dev.db";
-  // Prisma 7 Treiber-Adapter für SQLite erwarten den Dateipfad ohne "file:" Präfix.
-  const sqliteUrl = databaseUrl.replace(/^file:/, "");
-  const adapter = new PrismaBetterSqlite3({ url: sqliteUrl });
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error(
+      "DATABASE_URL fehlt. Bitte in der .env (lokal) bzw. den Umgebungsvariablen " +
+        "des Hosters (z. B. Vercel) eine Postgres-Connection-String hinterlegen."
+    );
+  }
+  const adapter = new PrismaPg({ connectionString });
   return new PrismaClient({ adapter });
 }
 
