@@ -1,0 +1,142 @@
+// OWL Alltagshelden – Datenmodell
+// Prisma Schema. Läuft standardmäßig auf SQLite (lokal/Demo), kann per
+// DATABASE_URL auf Postgres o.ä. umgestellt werden (siehe README).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// Rollen im System:
+// - MITARBEITER: Angestellte (Studierende/Azubis/Schüler:innen), die Kunden betreuen
+// - GRUENDER: Geschäftsführung, sieht alles (Vollzugriff / Aufsicht)
+enum Role {
+  MITARBEITER
+  GRUENDER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(MITARBEITER)
+  telefon      String?
+  aktiv        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  // Termine, die diesem Mitarbeiter zugeordnet sind
+  termine Termin[]
+
+  // Besuchsberichte, die dieser Mitarbeiter verfasst hat
+  berichte Besuchsbericht[]
+
+  // Kunden, für die dieser Mitarbeiter zuständig ist (n:m)
+  kunden Kunde[] @relation("KundeMitarbeiter")
+}
+
+model Kunde {
+  id            String    @id @default(cuid())
+  vorname       String
+  nachname      String
+  strasse       String
+  plz           String
+  ort           String
+  telefon       String?
+  geburtsdatum  DateTime?
+  pflegegrad    Int?
+  pflegekasse   String?
+  kontaktPerson String? // z.B. Angehörige/r, falls Kunde selbst nicht gut erreichbar
+  kontaktTelefon String?
+  besonderheiten String? // dauerhafte Infos: Schlüssel/Zugang, Vorlieben, Allergien, Notfallkontakt
+  aktiv         Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+
+  termine       Termin[]
+  zustaendige   User[]    @relation("KundeMitarbeiter")
+}
+
+enum TerminStatus {
+  GEPLANT
+  LAEUFT
+  ABGESCHLOSSEN
+  STORNIERT
+}
+
+model Termin {
+  id             String       @id @default(cuid())
+  kunde          Kunde        @relation(fields: [kundeId], references: [id], onDelete: Cascade)
+  kundeId        String
+  mitarbeiter    User         @relation(fields: [mitarbeiterId], references: [id], onDelete: Cascade)
+  mitarbeiterId  String
+  geplantStart   DateTime
+  geplantEnde    DateTime
+  tatsaechlichStart DateTime?
+  tatsaechlichEnde  DateTime?
+  status         TerminStatus @default(GEPLANT)
+  notizVorab     String? // z.B. "Einkaufsliste liegt bereit"
+  createdAt      DateTime     @default(now())
+
+  bericht        Besuchsbericht?
+
+  @@index([mitarbeiterId, geplantStart])
+  @@index([kundeId, geplantStart])
+}
+
+// Katalog der "Alltagshelden"-Tätigkeiten zum Ankreuzen.
+enum AktivitaetKategorie {
+  HAUSHALT
+  BEGLEITUNG
+  SOZIALES
+  SONSTIGES
+}
+
+model Aktivitaet {
+  id        String              @id @default(cuid())
+  label     String              @unique
+  kategorie AktivitaetKategorie
+  reihenfolge Int               @default(0)
+  aktiv     Boolean             @default(true)
+}
+
+enum Auffaelligkeitsgrad {
+  KEINE
+  HINWEIS
+  DRINGEND
+}
+
+model Besuchsbericht {
+  id            String   @id @default(cuid())
+  termin        Termin   @relation(fields: [terminId], references: [id], onDelete: Cascade)
+  terminId      String   @unique
+  ersteller     User     @relation(fields: [erstellerId], references: [id])
+  erstellerId   String
+
+  // JSON-Array der Labels der angehakten Standard-Aktivitäten, z.B. ["Einkaufen","Kochen"]
+  aktivitaeten     String  @default("[]")
+  // Freitext für zusätzliche, nicht gelistete Tätigkeiten
+  weitereTaetigkeit String?
+
+  // Bericht / Notizen zum Besuch
+  bericht          String?
+
+  // Auffälligkeiten (gesundheitlich/sozial/sonstig), die die Gründung sehen soll
+  auffaelligkeiten     String?
+  auffaelligkeitsgrad  Auffaelligkeitsgrad @default(KEINE)
+
+  // Digitale Unterschrift der Kundin/des Kunden (bzw. Vertretung) zur Bestätigung
+  unterschriftBild     String?  // Data-URL (PNG) der Signatur
+  unterschriftName     String?  // Name der unterschreibenden Person
+  unterschriftZeitpunkt DateTime?
+  keineUnterschriftGrund String? // falls keine Unterschrift möglich war (z.B. Kunde schläft)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([erstellerId])
+  @@index([auffaelligkeitsgrad])
+}
