@@ -101,11 +101,34 @@ textarea{width:100%;min-height:110px;border:0;border-radius:16px;background:var(
 .content{display:flex;flex-direction:column;overflow:hidden;border-right:.5px solid var(--sep)}
 .detail{display:grid;place-items:center;padding:24px}
 .note{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
+.day{margin:0 16px 18px}.day h4{margin:0 0 6px;font-size:15px;color:var(--sec);font-weight:600}
+.ev{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border-bottom:.5px solid var(--sep);background:var(--card)}
+.ev:last-child{border-bottom:0}.ev .t{width:52px;flex:none;font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;white-space:nowrap}
+.ev .t small{display:block;font-weight:400;color:var(--sec);font-size:13px}.ev .bar{width:4px;align-self:stretch;border-radius:2px;background:#ff3b30;flex:none}
+.ev .ti{font-size:16px;overflow-wrap:anywhere}.ev .lo{font-size:13px;color:var(--sec)}
+.warn{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;color:#c2410c;background:color-mix(in srgb,#ff9500 18%,transparent);border-radius:6px;padding:2px 7px}
+.info{margin:0 16px 16px;padding:12px 14px;border-radius:12px;background:var(--card);font-size:14px;color:var(--sec);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.info .cta{padding:8px 14px;min-height:40px;margin:0;font-size:15px}
+.src{font-size:12px;color:var(--sec);margin:-8px 16px 14px}
+.figwrap{display:flex;justify-content:center;padding:0 16px}
+.bodymap{height:min(400px,52vh);width:auto;max-width:100%;touch-action:manipulation}
+.bodymap .sil{fill:light-dark(#dcdce1,#3a3a3c)}
+.bodymap .mus{cursor:pointer;stroke:var(--bg);stroke-width:1;fill-opacity:.72;transition:fill-opacity .15s}
+.bodymap .mus:hover{fill-opacity:.95}.bodymap .mus.sel{fill-opacity:1;stroke:var(--text);stroke-width:2.2}
+.bodymap .abl{stroke:var(--bg);stroke-width:1;pointer-events:none}
+.legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sec);margin:8px 16px 4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.mcard{margin:0 16px 12px}.mcard h3{margin:0;font-size:18px}.mcard .st{font-size:14px;margin:2px 0 8px}
+.mcard ul{margin:0 0 10px;padding-left:18px}.mcard li{margin:2px 0}
+.small{border:0;border-radius:10px;font:inherit;font-size:15px;padding:9px 14px;min-height:40px;cursor:pointer;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600}
+.plan li{margin:6px 0}.plan .sets{color:var(--sec);font-size:14px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 16px 12px}
+.chip{border:0;font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;background:var(--card);color:var(--text);cursor:pointer;min-height:32px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
 <header class="top">
-  <div><h1>Donna Vorschau</h1><p>Klickbare Nachbildung von Meilenstein 1 im Browser. Die echte App ist SwiftUI und läuft nur auf iPhone, iPad oder im Simulator.</p></div>
+  <div><h1>Donna Vorschau</h1><p>Klickbare Nachbildung im Browser: Gerüst aus Meilenstein 1, dazu dein Google Kalender live und die Muskelkarte. Die echte App ist SwiftUI und läuft nur auf iPhone, iPad oder im Simulator.</p></div>
   <div class="seg" role="group" aria-label="Gerät"><button id="dev-phone" class="on">iPhone</button><button id="dev-pad">iPad</button></div>
 </header>
 <div class="stage"><div id="device" class="device phone"></div></div>
@@ -130,10 +153,98 @@ const MOD={
 const DEFAULT_ORDER=Object.keys(MOD).filter(k=>k!=="settings");
 const TABS=[["today","Heute","sun"],["vision","Vision","sparkles"],["calendar","Kalender","calendar"],["profile","Profil","circle-user"]];
 const AREAS=[["Reisen","plane","teal"],["Sport","activity","green"],["Familie","users","orange"],["Karriere","briefcase","blue"],["Zuhause","home","brown"],["Freizeit","sparkles","purple"],["Zurückgeben","heart","pink"]];
+// Muskelkarte: Pfade fuer die linke Koerperhaelfte, rechts gespiegelt (viewBox 200x430)
+const MUS={chest:["Brust",["Bankdrücken","Liegestütze","Kurzhantel-Fliegende"]],frontdelt:["Schulter vorne",["Schulterdrücken","Frontheben"]],sidedelt:["Schulter seitlich",["Seitheben","Aufrechtes Rudern"]],reardelt:["Schulter hinten",["Reverse Flys","Face Pulls"]],biceps:["Bizeps",["Langhantel-Curls","Hammer-Curls"]],triceps:["Trizeps",["Dips","Trizepsdrücken am Kabel","Enges Bankdrücken"]],forearms:["Unterarme",["Farmer's Walk","Handgelenk-Curls"]],abs:["Bauch",["Crunches","Plank","Beinheben"]],obliques:["Seitliche Bauchmuskeln",["Russian Twists","Seitstütz"]],traps:["Oberer Rücken / Trapez",["Shrugs","Face Pulls"]],lats:["Latissimus",["Klimmzüge","Latziehen","Rudern vorgebeugt"]],lowerback:["Unterer Rücken",["Kreuzheben","Hyperextensions"]],glutes:["Gesäß",["Hip Thrusts","Kniebeugen","Ausfallschritte"]],quads:["Quadrizeps",["Kniebeugen","Beinpresse","Ausfallschritte"]],hamstrings:["Beinbeuger",["Rumänisches Kreuzheben","Beinbeuger-Maschine"]],adductors:["Adduktoren",["Sumo-Kniebeugen","Adduktoren-Maschine"]],calves:["Waden",["Wadenheben stehend","Wadenheben sitzend"]]};
+const SIL="M92,50 L92,62 Q74,64 66,72 L68,120 L68,200 Q62,214 64,232 L67,320 L68,402 Q64,414 70,418 L90,418 Q92,410 88,402 L91,320 L97,244 L100,240 L100,50Z";
+const ARM="M66,72 Q50,72 47,92 L44,150 L42,214 Q40,232 46,244 Q54,248 56,236 L58,214 L64,152 L68,110Z";
+const SIDE="M64,70 Q50,72 47,88 Q47,100 52,108 Q54,94 58,84 Q60,76 64,70Z",FORE="M50,152 Q44,182 46,212 Q52,216 56,212 Q62,184 62,152Z";
+const VIEW={front:[["sidedelt",SIDE],["frontdelt","M66,72 Q58,78 56,90 Q58,102 64,108 Q68,94 74,84 Q72,76 66,72Z"],["chest","M100,80 L100,122 Q86,128 74,120 Q66,106 70,90 Q80,80 100,80Z"],["biceps","M56,112 Q48,128 50,146 Q56,150 62,146 Q66,128 64,112Z"],["forearms",FORE],["obliques","M87,128 Q76,126 72,140 Q71,170 80,198 L90,198 Q85,160 87,128Z"],["abs","M89,128 L100,128 L100,198 L91,198 Q87,160 89,128Z"],["quads","M70,224 Q64,262 72,312 Q82,318 90,312 Q96,272 92,228Z"],["adductors","M93,228 Q99,236 99,252 Q98,280 92,302 Q95,262 93,228Z"],["calves","M71,330 Q67,360 73,396 Q79,400 83,396 Q88,362 86,330Z"]],
+ back:[["lats","M72,96 Q66,120 72,160 Q82,178 98,182 L98,124 Q86,116 72,96Z"],["traps","M100,56 L100,124 Q90,108 82,90 Q74,80 68,74 Q86,70 92,58Z"],["sidedelt",SIDE],["reardelt","M66,72 Q54,76 51,92 Q57,100 63,104 Q66,90 72,82Z"],["triceps","M52,108 Q46,128 50,148 Q56,152 62,146 Q64,126 60,108Z"],["forearms",FORE],["lowerback","M86,180 Q92,186 99,186 L99,206 Q90,206 84,200Z"],["glutes","M68,206 Q62,226 70,246 Q86,254 99,246 L99,210 Q84,204 68,206Z"],["hamstrings","M70,254 Q66,284 72,314 Q82,318 90,314 Q96,284 94,256Z"],["calves","M70,326 Q63,350 71,382 Q79,386 86,380 Q91,352 86,326Z"]]};
+// Beispiel: vor wie vielen Tagen zuletzt trainiert (bis HealthKit in M8 angebunden ist)
+const SAMPLE_DAYS={chest:1,frontdelt:1,triceps:1,lats:2,biceps:2,reardelt:2,quads:4,glutes:4,hamstrings:4,abs:3};
+const REC={ready:["Bereit","#34c759"],partial:["Teilweise erholt","#ffcc00"],recovering:["Erholt sich noch","#ff3b30"]};
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function normalize(c){const seen=new Set();const order=(c.order||[]).filter(k=>MOD[k]&&k!=="settings"&&!seen.has(k)&&seen.add(k));DEFAULT_ORDER.forEach(k=>{if(!seen.has(k))order.push(k)});return{order,hidden:(c.hidden||[]).filter(k=>MOD[k]&&k!=="settings")}}
 const S={dest:"tab:today",drawer:false,sheet:null,sub:null,device:"phone",sidebar:normalize(store.get("donna.sidebar",{})),appearance:store.get("donna.appearance","system")};
+S.fit={view:"front",sel:[],plan:null};
+S.trained=store.get("donna.trained",{});
 const dev=document.getElementById("device");
+const DAY=864e5;
+function daysSince(m){const t=S.trained[m];if(t)return Math.floor((Date.now()-t)/DAY);return SAMPLE_DAYS[m]??6}
+function recovery(m){const d=daysSince(m);return d<2?"recovering":d<3?"partial":"ready"}
+function lastText(m){const d=daysSince(m);return d===0?"heute":d===1?"gestern":`vor ${d} Tagen`}
+function bodySvg(){
+ const shapes=VIEW[S.fit.view].map(([m,d])=>{const c=REC[recovery(m)][1],sel=S.fit.sel.includes(m)?" sel":"";return `<path class="mus${sel}" data-act="muscle" data-id="${m}" d="${d}" fill="${c}"><title>${MUS[m][0]}</title></path>`}).join("");
+ const abl=S.fit.view==="front"?[146,164,182].map(y=>`<line class="abl" x1="89" x2="100" y1="${y}" y2="${y}"/>`).join("")+`<line class="abl" x1="100" x2="100" y1="128" y2="198"/>`:"";
+ const half=`<path class="sil" d="${SIL}"/><path class="sil" d="${ARM}"/>${shapes}${abl}`;
+ return `<svg class="bodymap" viewBox="0 0 200 430" role="group" aria-label="Muskelkarte ${S.fit.view==="front"?"vorne":"hinten"}"><circle class="sil" cx="100" cy="30" r="18"/>${half}<g transform="translate(200,0) scale(-1,1)">${half}</g></svg>`}
+function makePlan(sel){
+ const per=sel.length===1?3:2;const items=[];const seen=new Set();
+ sel.forEach(m=>MUS[m][1].filter(x=>!seen.has(x)).slice(0,per).forEach(x=>{seen.add(x);items.push([x,MUS[m][0]])}));
+ return{items,warn:sel.filter(m=>recovery(m)==="recovering").map(m=>MUS[m][0])}}
+function fitnessScreen(){
+ const f=S.fit;const names=f.sel.map(m=>MUS[m][0]);
+ const cards=f.sel.map(m=>{const r=REC[recovery(m)];return `<div class="card mcard"><h3>${MUS[m][0]}</h3><div class="st" style="color:${r[1]}">● ${r[0]} <span style="color:var(--sec)">· zuletzt ${lastText(m)}</span></div><ul>${MUS[m][1].map(x=>`<li>${x}</li>`).join("")}</ul><button class="small" data-act="trained" data-id="${m}">Heute trainiert</button></div>`}).join("");
+ const plan=f.plan?`<div class="card mcard plan"><h3>Training: ${f.plan.names}</h3>${f.plan.warn.length?`<div class="warn">${f.plan.warn.join(", ")} erholt sich noch. Leichter trainieren oder verschieben.</div>`:""}<ol>${f.plan.items.map(([x,g])=>`<li>${x} <span class="sets">3 × 8 bis 12 · ${g}</span></li>`).join("")}</ol><p class="hint">Regelbasiert erstellt. Ab Meilenstein 6 plant Donna mit Schlaf und Ruhepuls aus HealthKit.</p></div>`:"";
+ return `<div class="segapp" style="margin:0 16px 10px;width:auto">${[["front","Vorne"],["back","Hinten"]].map(([k,l])=>`<button class="${f.view===k?"on":""}" data-act="fitview" data-id="${k}">${l}</button>`).join("")}</div>
+ <div class="figwrap">${bodySvg()}</div>
+ <div class="legend">${Object.values(REC).map(([l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join("")}</div>
+ <p class="src">Tippe Muskeln an, mehrere gleichzeitig möglich. „Zuletzt trainiert“ sind Beispieldaten, bis HealthKit angebunden ist.</p>
+ ${f.sel.length?`<div class="chips">${f.sel.map(m=>`<button class="chip" data-act="muscle" data-id="${m}" aria-label="${MUS[m][0]} abwählen">${MUS[m][0]} ✕</button>`).join("")}</div>
+ <div style="margin:0 16px 14px"><button class="cta" style="background:var(--accent);width:100%" data-act="plan">Training für ${names.join(" und ")} erstellen</button></div>`:""}
+ ${plan}${cards}`}
+// Kalender: live ueber den Google-Kalender-Connector des Betrachters
+const cal={state:"loading",events:[],err:null,storedAt:null};
+let mcpNs=null,calInput=null,pendingRender=false;
+const pad2=n=>String(n).padStart(2,"0");
+const localIso=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`;
+const hm=d=>`${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+const DENY=["needs_reauth","server_not_connected","selection_required","server_not_found","not_in_manifest","blocked_by_policy","approval_required","not_granted","capability_disabled","capability_removed","consent_required"];
+function takeEvents(result){const p=result&&result.payload||{};
+ cal.events=(Array.isArray(p.events)?p.events:[]).filter(e=>e&&e.status!=="cancelled").map(e=>{const s=e.start||{},en=e.end||{};const allDay=!s.dateTime;
+  return{title:String(e.summary||"Ohne Titel"),loc:String(e.location||""),allDay,start:new Date(s.dateTime||(s.date+"T00:00:00")),end:new Date(en.dateTime||(en.date+"T00:00:00"))}}).filter(e=>!isNaN(e.start));
+ cal.state="ok";cal.err=null;cal.storedAt=result&&result.cache?result.cache.storedAt:null}
+function rerender(){if(S.sheet||drag){pendingRender=true}else render()}
+function calendarBoot(){
+ const use=window.claude&&window.claude.use;if(!use){cal.state="nomcp";return}
+ window.claude.use("mcp").then(mcp=>{
+  if(!mcp){cal.state="nomcp";rerender();return}
+  mcpNs=mcp;const start=new Date();start.setHours(0,0,0,0);const end=new Date(start.getTime()+14*DAY);
+  calInput={startTime:localIso(start),endTime:localIso(end),orderBy:"startTime",pageSize:100};
+  mcp.watchTool("Google Calendar","list_events",calInput,ev=>{
+   if(ev.type==="data")takeEvents(ev.result);
+   else{const c=ev.error&&ev.error.code;cal.err=c;if(DENY.includes(c)){cal.events=[];cal.state="error"}else if(cal.state!=="ok")cal.state="error"}
+   rerender()},{refetchInterval:300000});
+ }).catch(()=>{cal.state="nomcp";rerender()});
+}
+function connectCalendar(){if(!mcpNs||!calInput)return;cal.state="loading";render();
+ mcpNs.callTool("Google Calendar","list_events",calInput).then(r=>{takeEvents(r);render()}).catch(e=>{cal.err=e&&e.code;cal.state="error";render()})}
+function calMessage(){
+ if(cal.state==="nomcp")return `<div class="info">${ic("info")}<span>Live-Termine gibt es nur im claude.ai-Link. Lokal (localhost) bleibt der Kalender leer.</span></div>`;
+ if(cal.state==="loading")return `<div class="info">Termine werden geladen …</div>`;
+ if(cal.state!=="error"&&!cal.err)return "";
+ const c=cal.err;
+ if(c==="needs_reauth")return `<div class="info">Google Kalender neu verbinden: claude.ai, Einstellungen, Connectors.</div>`;
+ if(c==="server_not_connected"||c==="selection_required"||c==="server_not_found")return `<div class="info">Google Kalender in claude.ai unter Einstellungen, Connectors hinzufügen oder auswählen.</div>`;
+ if(c==="approval_required"||c==="not_in_manifest"||c==="consent_required")return `<div class="info"><span>Donna braucht deine Erlaubnis, deinen Google Kalender zu lesen.</span><button class="cta" style="background:var(--accent)" data-act="calconnect">Kalender verbinden</button></div>`;
+ if(c==="blocked_by_policy")return `<div class="info">Deine Organisation erlaubt diesen Connector hier nicht.</div>`;
+ if(cal.state==="ok")return `<div class="info">Google Kalender gerade nicht erreichbar, angezeigt wird der letzte Stand.</div>`;
+ return `<div class="info">Google Kalender gerade nicht erreichbar. Donna versucht es beim nächsten Abgleich erneut.</div>`}
+function dayLabel(d){const t=new Date();t.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const diff=Math.round((x-t)/DAY);
+ return diff===0?"Heute":diff===1?"Morgen":x.toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}
+function eventRows(list){
+ return list.map((e,i)=>{const prev=list[i-1];let w="";
+  if(prev&&!prev.allDay&&!e.allDay){const gap=(e.start-prev.end)/6e4;if(gap<0)w=`<div class="warn">Überschneidet sich mit „${esc(prev.title)}“</div>`;else if(gap<30)w=`<div class="warn">Nur ${Math.round(gap)} Min. nach „${esc(prev.title)}“, das wird knapp</div>`}
+  return `<div class="ev"><div class="t">${e.allDay?"ganztags":hm(e.start)}${e.allDay?"":`<small>${hm(e.end)}</small>`}</div><span class="bar"></span><div><div class="ti">${esc(e.title)}</div>${e.loc?`<div class="lo">${esc(e.loc)}</div>`:""}${w}</div></div>`}).join("")}
+function calendarScreen(){
+ const groups=new Map();cal.events.forEach(e=>{const k=e.start.toDateString();if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)});
+ const body=[...groups.values()].map(l=>`<div class="day"><h4>${esc(dayLabel(l[0].start))}</h4><div class="list">${eventRows(l)}</div></div>`).join("");
+ const src=cal.state==="ok"?`<p class="src">Live aus Google Kalender, nächste 14 Tage${cal.storedAt?`, Stand ${hm(new Date(cal.storedAt))}`:""}.</p>`:"";
+ const empty=cal.state==="ok"&&!cal.events.length?emptyBlock("calendar","red","Keine Termine","In den nächsten 14 Tagen ist dein Kalender frei."):"";
+ return calMessage()+src+body+empty}
+function todayEventsCard(){
+ if(cal.state!=="ok")return "";const t=new Date().toDateString();const l=cal.events.filter(e=>e.start.toDateString()===t);
+ return `<div class="day" style="margin-top:18px"><h4>Termine heute</h4>${l.length?`<div class="list">${eventRows(l)}</div>`:`<div class="info" style="margin:0">Heute keine Termine.</div>`}</div>`}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ic=(n)=>`<i data-lucide="${n}"></i>`;
 const mi=(k)=>`<span class="mi" style="background:${C[MOD[k][2]]}">${ic(MOD[k][1])}</span>`;
@@ -149,12 +260,13 @@ function screen(){
  const [t,id]=S.dest.split(":");
  if(S.sub==="editor")return{title:"Seitenleiste",inline:true,html:editor()};
  if(t==="tab"){
-  if(id==="today"){const d=new Date();return{title:"Heute",html:`${stories()}<div class="greet"><b>${greeting(d.getHours())}</b><span>${d.toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}</span></div><div class="card">${emptyBlock("sun","orange","Dein Tag ist noch leer","Hier erscheinen bald deine Top 3, Termine, Erinnerungen und Bilder aus deinem Vision Board.","Etwas hinzufügen")}</div>`}}
+  if(id==="today"){const d=new Date();return{title:"Heute",html:`${stories()}<div class="greet"><b>${greeting(d.getHours())}</b><span>${d.toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}</span></div><div class="card">${emptyBlock("sun","orange","Dein Tag ist noch leer","Hier erscheinen bald deine Top 3, Termine, Erinnerungen und Bilder aus deinem Vision Board.","Etwas hinzufügen")}</div>${todayEventsCard()}`}}
   if(id==="vision")return{title:"Vision",html:`${stories()}<div class="card" style="margin-top:20px">${emptyBlock("sparkles","purple","Dein Vision Board","Füge Bilder für deine Lebensbereiche hinzu und verknüpfe sie mit Zielen. Donna zerlegt sie in Etappen und Tagesaufgaben.")}</div>`};
-  if(id==="calendar")return{title:"Kalender",html:emptyBlock("calendar","red","Kalender",MOD.calendar[3])};
+  if(id==="calendar")return{title:"Kalender",html:calendarScreen()};
   if(id==="profile")return{title:"Profil",html:`<div class="prof"><div class="av">${ic("user")}</div><b>Beste Version von mir</b><p>Streaks, Lebensrad und erreichte Etappen erscheinen hier, sobald du loslegst.</p></div><div class="grid3">${AREAS.slice(0,6).map(([n,i,c])=>`<div style="background:color-mix(in srgb,${C[c]} 15%,transparent);color:${C[c]}" aria-label="${n}, noch kein Bild">${ic(i)}</div>`).join("")}</div>`};
  }
  if(id==="settings")return{title:"Einstellungen",html:settings()};
+ if(id==="fitness")return{title:"Fitness",html:fitnessScreen()};
  const m=MOD[id];return{title:m[0],html:`<div style="padding-top:24px">${emptyBlock(m[1],m[2],m[0],m[3],m[4])}</div>`};
 }
 function settings(){
@@ -197,11 +309,16 @@ function drow(k){return `<button class="row ${norm("mod:"+k)===S.dest?"on":""}" 
 dev.addEventListener("click",e=>{
  const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
  if(a==="go")go(id);else if(a==="drawer"){S.drawer=true;render()}else if(a==="closedrawer"){S.drawer=false;render()}
- else if(a==="quick"){S.sheet="quick";render()}else if(a==="close"){S.sheet=null;render()}
+ else if(a==="quick"){S.sheet="quick";render()}else if(a==="close"){S.sheet=null;pendingRender=false;render()}
  else if(a==="appearance"){S.appearance=id;store.set("donna.appearance",id);render()}
  else if(a==="editor"){S.sub="editor";render()}else if(a==="back"){S.sub=null;render()}
  else if(a==="toggle"){const h=S.sidebar.hidden;S.sidebar.hidden=h.includes(id)?h.filter(x=>x!==id):h.concat(id);saveSidebar();render()}
  else if(a==="reset"){S.sidebar=normalize({});saveSidebar();render()}
+ else if(a==="muscle"){const s=S.fit.sel;S.fit.sel=s.includes(id)?s.filter(x=>x!==id):s.concat(id);S.fit.plan=null;render()}
+ else if(a==="fitview"){S.fit.view=id;render()}
+ else if(a==="plan"){const p=makePlan(S.fit.sel);p.names=S.fit.sel.map(m=>MUS[m][0]).join(" und ");S.fit.plan=p;render()}
+ else if(a==="trained"){S.trained[id]=Date.now();store.set("donna.trained",S.trained);render()}
+ else if(a==="calconnect")connectCalendar();
 });
 // Mikrofon: kurz = Text, lang = Sprache
 let micTimer=null,micLong=false;
@@ -225,7 +342,7 @@ window.addEventListener("pointermove",e=>{
  else if(swipe.kind==="close"&&swipe.el&&dx<0){swipe.el.style.transform=`translateX(${dx}px)`;swipe.el.style.animation="none"}
 });
 window.addEventListener("pointerup",e=>{
- if(drag){drag=null;dev.querySelectorAll(".edrow").forEach(r=>r.classList.remove("dragging"))}
+ if(drag){drag=null;dev.querySelectorAll(".edrow").forEach(r=>r.classList.remove("dragging"));if(pendingRender){pendingRender=false;render()}}
  if(swipe&&swipe.kind==="close"){const dx=e.clientX-swipe.x;if(dx<-80){S.drawer=false;render()}else if(swipe.el){swipe.el.style.transform=""}}
  swipe=null;
 });
@@ -233,5 +350,6 @@ const setDevice=d=>{S.device=d;S.drawer=false;document.getElementById("dev-phone
 document.getElementById("dev-phone").onclick=()=>setDevice("phone");
 document.getElementById("dev-pad").onclick=()=>setDevice("pad");
 render();
+calendarBoot();
 }
 </script>

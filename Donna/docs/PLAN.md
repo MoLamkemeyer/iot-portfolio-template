@@ -15,11 +15,11 @@ Stand: 03.12.2026. Grundlage ist die MVP-Spezifikation „Donna“.
 | 1 | Gerüst: Module, Design-System, Tab-Leiste mit Mikrofon-Button, aufklappbare Seitenleiste (Wischen vom Rand), iPad-Split-View, Dunkelmodus, Seitenleiste sortieren und ausblenden | erledigt, Build auf dem Mac ausstehend |
 | 2 | Aufgaben (Wiederholung fest und als Spanne, Übertrag, 3 Hauptaufgaben), Notizen, Erinnerungen, Heute-Feed mit Karten (SwiftData) | offen |
 | 3 | Vision Board, Story-Leiste, Ziele und Etappen, Profil, einfaches Onboarding | offen |
-| 4 | Kalender (EventKit), Vorbereitungs-Vorlagen, Konflikterkennung | offen |
+| 4 | Kalender (EventKit), Vorbereitungs-Vorlagen, Konflikterkennung | teilweise: Termine lesen und Konflikterkennung fertig, Vorlagen offen |
 | 5 | Sprache: Mikrofon, deutscher Befehls-Parser offline, Vorlesen, Siri App Intents | offen |
 | 6 | Assistent: Backend-Proxy (Cloudflare Worker), Tool Use, Gedächtnis, Persönlichkeit, Briefing, Review | offen |
 | 7 | Fokus-Wächter: FamilyControls, DeviceActivity, Shield, Mitteilung, Kurzbefehle-Zählung, Tausch-Angebot | offen |
-| 8 | Fitness: Muskelkarte vorne/hinten, Übungen, HealthKit, Wochenplan | offen |
+| 8 | Fitness: Muskelkarte vorne/hinten, Übungen, HealthKit, Wochenplan | teilweise: Muskelkarte, Übungen, Erholung, Trainingsplan fertig, HealthKit und Wochenplan offen |
 | 9 | Ernährung: 3 Rezepte, Einkaufsliste, Kochmodus mit Wake Word | offen |
 | 10 | Menschen, Freizeit, Lesen, Tagesmodus, Lebensrad | offen |
 | 11 | Widgets, Onboarding komplett, leere Zustände, Barrierefreiheit, Tests | offen |
@@ -43,3 +43,8 @@ Stand: 03.12.2026. Grundlage ist die MVP-Spezifikation „Donna“.
 - Apple Developer Account (nötig ab M5/M7/M8 auf echten Geräten)
 - Backend: Cloudflare Worker, Anthropic-API-Key
 - Fitness-Uhr
+
+## Connectoren
+
+- **App (iOS):** Kalender über EventKit. Google-Kalender erscheinen, wenn sie unter iOS-Einstellungen, Kalender, Accounts eingebunden sind. Kein eigener Google-Login nötig.
+- **Browser-Vorschau:** liest den Google Kalender live über den claude.ai-Connector (nur lesen, nächste 14 Tage). Termine werden nicht in der Seite gespeichert.
