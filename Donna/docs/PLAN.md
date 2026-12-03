@@ -19,7 +19,7 @@ Stand: 03.12.2026. Grundlage ist die MVP-Spezifikation „Donna“.
 | 5 | Sprache: Mikrofon, deutscher Befehls-Parser offline, Vorlesen, Siri App Intents | offen |
 | 6 | Assistent: Backend-Proxy (Cloudflare Worker), Tool Use, Gedächtnis, Persönlichkeit, Briefing, Review | offen |
 | 7 | Fokus-Wächter: FamilyControls, DeviceActivity, Shield, Mitteilung, Kurzbefehle-Zählung, Tausch-Angebot | offen |
-| 8 | Fitness: Muskelkarte vorne/hinten, Übungen, HealthKit, Wochenplan | teilweise: Muskelkarte, Übungen, Erholung, Trainingsplan fertig, HealthKit und Wochenplan offen |
+| 8 | Fitness: Muskelkarte vorne/hinten, Übungen, HealthKit, Wochenplan | teilweise: Muskelkarte, Übungskatalog mit eigenen Übungen, Trainingstage, Satz-Erfassung mit Bewertung 1 bis 10, Erholung und Belastungssteuerung fertig. HealthKit und Wochenplan offen |
 | 9 | Ernährung: 3 Rezepte, Einkaufsliste, Kochmodus mit Wake Word | offen |
 | 10 | Menschen, Freizeit, Lesen, Tagesmodus, Lebensrad | offen |
 | 11 | Widgets, Onboarding komplett, leere Zustände, Barrierefreiheit, Tests | offen |
@@ -48,3 +48,12 @@ Stand: 03.12.2026. Grundlage ist die MVP-Spezifikation „Donna“.
 
 - **App (iOS):** Kalender über EventKit. Google-Kalender erscheinen, wenn sie unter iOS-Einstellungen, Kalender, Accounts eingebunden sind. Kein eigener Google-Login nötig.
 - **Browser-Vorschau:** liest den Google Kalender live über den claude.ai-Connector (nur lesen, nächste 14 Tage). Termine werden nicht in der Seite gespeichert.
+
+## Trainingslogik (DonnaCore/TrainingScience.swift)
+
+- **Belastungsart** nach Wiederholungen: bis 5 Maximalkraft, 6 bis 12 Muskelaufbau, 13 bis 20 Kraftausdauer, darüber Ausdauer.
+- **Bewertung 1 bis 10** pro Satz (10 = nichts mehr drin). Ohne Bewertung wird mit 7 gerechnet.
+- **Maximalgewicht** geschätzt nach Epley, ergänzt um die Wiederholungen, die noch drin gewesen wären.
+- **Erholung** = Grundzeit (24, 48 oder 72 h je Muskel) × Intensität (8/10 = 1,0, je Punkt 12 %) × Umfang (harte Sätze) × Belastungsart (schwer 1,1, über 15 Wdh. 0,9), begrenzt auf 12 bis 96 h. Hilfsmuskeln zählen halb.
+- **Belastungssteuerung** (doppelte Progression): obere Wiederholungszahl bei höchstens 8/10 geschafft, dann mehr Gewicht. Bei höchstens 7/10 mehr Gewicht, bei 8 oder 9 eine Wiederholung mehr, bei 10/10 5 % leichter. Ist der Muskel noch nicht erholt, 10 % leichter.
+- Claude ergänzt das ab Meilenstein 6 (Muster, Schlaf, Wochenplanung). Die Regeln bleiben die Grundlage, damit alles offline funktioniert.

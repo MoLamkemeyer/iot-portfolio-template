@@ -1,5 +1,4 @@
 import SwiftUI
-import Observation
 import DonnaCore
 import DesignSystem
 
@@ -10,40 +9,6 @@ extension RecoveryStatus {
         case .partial: return .yellow
         case .recovering: return .red
         }
-    }
-}
-
-/// Merkt sich, wann welcher Muskel zuletzt trainiert wurde.
-/// Ab Meilenstein 8 kommen die Daten zusaetzlich aus HealthKit-Workouts.
-@Observable
-final class FitnessStore {
-    private(set) var lastTrained: [MuscleGroup: Date]
-    @ObservationIgnored private let defaults: UserDefaults
-    private static let key = "donna.fitness.lastTrained"
-
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        let raw = defaults.dictionary(forKey: Self.key) as? [String: Double] ?? [:]
-        var map: [MuscleGroup: Date] = [:]
-        for (key, value) in raw {
-            if let muscle = MuscleGroup(rawValue: key) { map[muscle] = Date(timeIntervalSince1970: value) }
-        }
-        lastTrained = map
-    }
-
-    func status(_ muscle: MuscleGroup) -> RecoveryStatus {
-        RecoveryStatus.of(lastTrained: lastTrained[muscle])
-    }
-
-    func markTrained(_ muscle: MuscleGroup, at date: Date = .now) {
-        lastTrained[muscle] = date
-        let raw = Dictionary(uniqueKeysWithValues: lastTrained.map { ($0.key.rawValue, $0.value.timeIntervalSince1970) })
-        defaults.set(raw, forKey: Self.key)
-    }
-
-    func lastTrainedText(_ muscle: MuscleGroup) -> String {
-        guard let date = lastTrained[muscle] else { return "noch nicht erfasst" }
-        return date.formatted(.relative(presentation: .named))
     }
 }
 
@@ -82,24 +47,57 @@ struct MuscleMapView: View {
             .overlay(shape.stroke(isSelected ? Color.primary : Color(.systemBackground), lineWidth: isSelected ? 2 : 1))
             .contentShape(shape)
             .onTapGesture { onTap(muscle) }
-            // Nur die linke Haelfte fuer VoiceOver, sonst waere jeder Muskel doppelt.
-            .accessibilityHidden(mirrored)
             .accessibilityElement()
             .accessibilityLabel(muscle.title)
             .accessibilityValue(status(muscle).title)
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            // Nur die linke Haelfte fuer VoiceOver, sonst waere jeder Muskel doppelt.
+            .accessibilityHidden(mirrored)
     }
 }
 
 public struct FitnessRootView: View {
+    enum Tab: String, CaseIterable, Identifiable {
+        case body = "Körper", training = "Training", exercises = "Übungen", history = "Verlauf"
+        var id: String { rawValue }
+    }
+
     @State private var store = FitnessStore()
-    @State private var side: BodySide = .front
-    @State private var selection: [MuscleGroup] = []
-    @State private var plan: WorkoutPlan?
+    @State private var tab: Tab = .body
 
     public init() {}
 
     public var body: some View {
+        VStack(spacing: 0) {
+            Picker("Bereich", selection: $tab) {
+                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, DS.Spacing.m)
+            .padding(.bottom, DS.Spacing.s)
+
+            switch tab {
+            case .body: BodyTab(store: store, openTraining: { tab = .training })
+            case .training: TrainingTab(store: store)
+            case .exercises: ExerciseLibraryView(store: store)
+            case .history: HistoryView(store: store)
+            }
+        }
+        .background(DS.Colors.screenBackground)
+        .navigationTitle(AppModule.fitness.title)
+    }
+}
+
+// MARK: - Koerper
+
+struct BodyTab: View {
+    let store: FitnessStore
+    let openTraining: () -> Void
+    @State private var side: BodySide = .front
+    @State private var selection: [MuscleGroup] = []
+    @State private var plan: WorkoutPlan?
+
+    var body: some View {
         ScrollView {
             VStack(spacing: DS.Spacing.m) {
                 Picker("Ansicht", selection: $side) {
@@ -108,20 +106,15 @@ public struct FitnessRootView: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal, DS.Spacing.m)
 
-                MuscleMapView(
-                    side: side,
-                    selection: Set(selection),
-                    status: store.status,
-                    onTap: toggle
-                )
-                .frame(maxHeight: 420)
-                .padding(.horizontal, DS.Spacing.m)
+                MuscleMapView(side: side, selection: Set(selection), status: store.status, onTap: toggle)
+                    .frame(maxHeight: 420)
+                    .padding(.horizontal, DS.Spacing.m)
 
                 legend
 
                 if !selection.isEmpty {
                     Button {
-                        plan = WorkoutPlanner.plan(for: selection, lastTrained: store.lastTrained)
+                        plan = WorkoutPlanner.plan(for: selection, status: store.status)
                     } label: {
                         Text("Training für \(selection.map(\.title).joined(separator: " und ")) erstellen")
                             .frame(maxWidth: .infinity, minHeight: DS.minTouchTarget)
@@ -131,51 +124,50 @@ public struct FitnessRootView: View {
                 }
 
                 if let plan { planCard(plan) }
-
-                ForEach(selection) { muscle in muscleCard(muscle) }
+                ForEach(selection) { muscleCard($0) }
             }
             .padding(.vertical, DS.Spacing.m)
         }
-        .background(DS.Colors.screenBackground)
-        .navigationTitle(AppModule.fitness.title)
         .sensoryFeedback(.selection, trigger: selection)
     }
 
     private func toggle(_ muscle: MuscleGroup) {
-        if let index = selection.firstIndex(of: muscle) {
-            selection.remove(at: index)
-        } else {
-            selection.append(muscle)
-        }
+        if let index = selection.firstIndex(of: muscle) { selection.remove(at: index) } else { selection.append(muscle) }
         plan = nil
     }
 
     private var legend: some View {
         HStack(spacing: DS.Spacing.m) {
             ForEach([RecoveryStatus.ready, .partial, .recovering], id: \.self) { status in
-                Label {
-                    Text(status.title)
-                } icon: {
-                    Circle().fill(status.color).frame(width: 10, height: 10)
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                Label { Text(status.title) } icon: { Circle().fill(status.color).frame(width: 10, height: 10) }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
     }
 
     private func muscleCard(_ muscle: MuscleGroup) -> some View {
         let status = store.status(muscle)
+        let recovery = store.recovery[muscle]
         return VStack(alignment: .leading, spacing: DS.Spacing.s) {
             Text(muscle.title).font(.headline)
-            Text("\(status.title) · zuletzt \(store.lastTrainedText(muscle))")
-                .font(.subheadline)
-                .foregroundStyle(status.color)
-            ForEach(muscle.exercises, id: \.self) { exercise in
-                Label(exercise, systemImage: "dumbbell")
+            Group {
+                if let recovery, status != .ready {
+                    Text("\(status.title) · bereit in ca. \(recovery.hoursLeft()) h (braucht \(Int(recovery.requiredHours)) h)")
+                } else if let recovery {
+                    Text("Bereit · zuletzt \(recovery.trainedAt.formatted(.relative(presentation: .named)))")
+                } else {
+                    Text("Bereit · noch kein Training erfasst")
+                }
             }
-            Button("Heute trainiert") { store.markTrained(muscle) }
-                .buttonStyle(.bordered)
+            .font(.subheadline)
+            .foregroundStyle(status.color)
+            Text("Grunderholung \(Int(muscle.baseRecoveryHours)) h, angepasst an Bewertung, Sätze und Wiederholungen.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            ForEach(store.exercises(primary: muscle)) { exercise in
+                Label(exercise.name, systemImage: exercise.isCustom ? "star" : "dumbbell")
+            }
         }
         .donnaCard()
         .padding(.horizontal, DS.Spacing.m)
@@ -183,7 +175,7 @@ public struct FitnessRootView: View {
 
     private func planCard(_ plan: WorkoutPlan) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            Text("Dein Training").font(.headline)
+            Text("Vorschlag").font(.headline)
             if !plan.stillRecovering.isEmpty {
                 Text("\(plan.stillRecovering.map(\.title).joined(separator: ", ")) erholt sich noch. Leichter trainieren oder verschieben.")
                     .font(.footnote.weight(.semibold))
@@ -194,10 +186,17 @@ public struct FitnessRootView: View {
                     Text("\(index + 1).").monospacedDigit().foregroundStyle(.secondary)
                     Text(item.exercise)
                     Spacer()
-                    Text("\(item.sets) × \(item.reps.lowerBound) bis \(item.reps.upperBound)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text(item.muscle.title).font(.caption).foregroundStyle(.secondary)
                 }
+            }
+            Button("Training starten") {
+                store.start(plan: plan)
+                openTraining()
+            }
+            .buttonStyle(.bordered)
+            .disabled(store.activeSession != nil)
+            if store.activeSession != nil {
+                Text("Es läuft schon ein Training.").font(.caption).foregroundStyle(.secondary)
             }
         }
         .donnaCard()

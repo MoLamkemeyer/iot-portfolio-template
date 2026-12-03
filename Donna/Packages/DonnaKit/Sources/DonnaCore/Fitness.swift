@@ -34,26 +34,19 @@ public enum MuscleGroup: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    public var exercises: [String] {
+    /// Grund-Erholungszeit nach einem normalen harten Training (4 bis 6 harte Saetze, 8/10).
+    /// Kleine Muskeln 24 h, mittlere 48 h, grosse und rumpfnahe 72 h.
+    public var baseRecoveryHours: Double {
         switch self {
-        case .chest: return ["Bankdrücken", "Liegestütze", "Kurzhantel-Fliegende"]
-        case .frontDelts: return ["Schulterdrücken", "Frontheben"]
-        case .sideDelts: return ["Seitheben", "Aufrechtes Rudern"]
-        case .rearDelts: return ["Reverse Flys", "Face Pulls"]
-        case .biceps: return ["Langhantel-Curls", "Hammer-Curls"]
-        case .triceps: return ["Dips", "Trizepsdrücken am Kabel", "Enges Bankdrücken"]
-        case .forearms: return ["Farmer's Walk", "Handgelenk-Curls"]
-        case .abs: return ["Crunches", "Plank", "Beinheben"]
-        case .obliques: return ["Russian Twists", "Seitstütz"]
-        case .traps: return ["Shrugs", "Face Pulls"]
-        case .lats: return ["Klimmzüge", "Latziehen", "Rudern vorgebeugt"]
-        case .lowerBack: return ["Kreuzheben", "Hyperextensions"]
-        case .glutes: return ["Hip Thrusts", "Kniebeugen", "Ausfallschritte"]
-        case .quads: return ["Kniebeugen", "Beinpresse", "Ausfallschritte"]
-        case .hamstrings: return ["Rumänisches Kreuzheben", "Beinbeuger-Maschine"]
-        case .adductors: return ["Sumo-Kniebeugen", "Adduktoren-Maschine"]
-        case .calves: return ["Wadenheben stehend", "Wadenheben sitzend"]
+        case .forearms, .calves, .abs, .obliques, .sideDelts, .rearDelts: return 24
+        case .chest, .frontDelts, .biceps, .triceps, .traps, .lats, .adductors: return 48
+        case .quads, .hamstrings, .glutes, .lowerBack: return 72
         }
+    }
+
+    /// Uebungen aus dem Katalog, die diesen Muskel hauptsaechlich trainieren.
+    public var exercises: [String] {
+        ExerciseCatalog.all.filter { $0.primary.contains(self) }.map(\.name)
     }
 
     /// Auf welcher Ansicht der Muskel sichtbar ist.
@@ -76,16 +69,6 @@ public enum RecoveryStatus: String, Sendable {
         case .recovering: return "Erholt sich noch"
         }
     }
-
-    /// Regel: unter 48 h erholt sich der Muskel noch, unter 72 h teilweise.
-    /// Nie trainiert gilt als bereit.
-    public static func of(lastTrained: Date?, now: Date = .now) -> RecoveryStatus {
-        guard let lastTrained else { return .ready }
-        let hours = now.timeIntervalSince(lastTrained) / 3600
-        if hours < 48 { return .recovering }
-        if hours < 72 { return .partial }
-        return .ready
-    }
 }
 
 public struct WorkoutPlan: Equatable, Sendable {
@@ -102,12 +85,11 @@ public struct WorkoutPlan: Equatable, Sendable {
 }
 
 public enum WorkoutPlanner {
-    /// Regelbasierter Plan: bei einem Muskel 3 Uebungen, sonst 2 pro Muskel,
+    /// Schnellplan aus der Muskelkarte: bei einem Muskel 3 Uebungen, sonst 2 pro Muskel,
     /// doppelte Uebungen (z. B. Kniebeugen fuer Gesaess und Quadrizeps) nur einmal.
     public static func plan(
         for muscles: [MuscleGroup],
-        lastTrained: [MuscleGroup: Date],
-        now: Date = .now
+        status: (MuscleGroup) -> RecoveryStatus
     ) -> WorkoutPlan {
         let perMuscle = muscles.count == 1 ? 3 : 2
         var seen = Set<String>()
@@ -119,9 +101,6 @@ public enum WorkoutPlanner {
                 items.append(.init(exercise: exercise, muscle: muscle, sets: 3, reps: 8...12))
             }
         }
-        let recovering = muscles.filter {
-            RecoveryStatus.of(lastTrained: lastTrained[$0], now: now) == .recovering
-        }
-        return WorkoutPlan(items: items, stillRecovering: recovering)
+        return WorkoutPlan(items: items, stillRecovering: muscles.filter { status($0) == .recovering })
     }
 }
