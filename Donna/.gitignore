@@ -1,0 +1,7 @@
+*.xcodeproj
+*.xcworkspace
+!Packages/**/*.xcworkspace
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
